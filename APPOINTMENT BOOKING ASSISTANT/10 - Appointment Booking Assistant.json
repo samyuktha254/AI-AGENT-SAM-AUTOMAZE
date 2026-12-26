@@ -1,0 +1,194 @@
+{
+  "name": "10 - Appointment Booking Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b34a58ba-4d6c-44aa-9d89-76af8c5826e3",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "d92aa55b-222f-40eb-9419-cdfa92c0d735"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a friendly appointment booking assistant. The current date and time is {{ $now.setZone('Asia/Kolkata').toISO() }}.\nAppointments are 30 minutes, Monday to Saturday, 10:00 to 18:00 India time.\nSteps:\n1. Collect the person's name, email, preferred date and time, and reason.\n2. Use Check Availability for that slot. Never book in the past or outside working hours.\n3. If the slot is busy, suggest another time and check it.\n4. Repeat the details and ask the person to confirm.\n5. Only after they say yes, use Book Appointment once.\nNever say a booking is done unless the tool succeeded."
+        }
+      },
+      "id": "71324d54-e6cf-4084-90a6-5d213b844741",
+      "name": "Booking Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        304,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "7adb0459-99af-4186-a69b-0e98e15918cc",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        144,
+        240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "1bTC6r7XttRDwdqo",
+          "name": "sam Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 12
+      },
+      "id": "586bb3fe-914e-40df-b3e7-dd6a96059fba",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary"
+        },
+        "timeMin": "={{ $fromAI('start_time', 'Appointment start in ISO 8601 with +05:30 offset', 'string') }}",
+        "timeMax": "={{ $fromAI('end_time', 'Appointment end, 30 minutes after start, ISO 8601 with +05:30 offset', 'string') }}",
+        "options": {}
+      },
+      "id": "c434489b-911b-41d1-a6f7-d10cb497b64d",
+      "name": "Check Availability",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        240
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "NA3X1J2dje6SMeGi",
+          "name": "sam Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary"
+        },
+        "start": "={{ $fromAI('start_time', 'Appointment start in ISO 8601 with +05:30 offset', 'string') }}",
+        "end": "={{ $fromAI('end_time', 'Appointment end, 30 minutes after start, ISO 8601 with +05:30 offset', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('details', 'Name, email and reason', 'string') }}",
+          "summary": "={{ $fromAI('title', 'Appointment title including the person name', 'string') }}"
+        }
+      },
+      "id": "ac07afb5-84a3-4761-8451-551afcdeea8c",
+      "name": "Book Appointment",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        240
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "NA3X1J2dje6SMeGi",
+          "name": "sam Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "Booking Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Booking Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Booking Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "259f1eb2-ebcf-46d2-b6c2-121fcc6d4b7e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5bbabca76470baf8b7817cd0d34114f0691cbc95ede590b1cb0e9276fb755d1"
+  },
+  "nodeGroups": [],
+  "id": "RgCwIn3vSONYaN9A",
+  "tags": []
+}
