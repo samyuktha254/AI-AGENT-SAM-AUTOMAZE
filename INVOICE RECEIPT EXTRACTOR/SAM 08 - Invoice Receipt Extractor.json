@@ -1,0 +1,376 @@
+{
+  "name": "SAM 08 - Invoice Receipt Extractor",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Upload Invoice",
+        "formDescription": "Upload a text-based PDF invoice or receipt.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Invoice",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "66ac1be9-e1e7-4274-95cd-a4a3fc0ed022",
+      "name": "Upload Invoice",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        2176,
+        624
+      ],
+      "webhookId": "0a29951d-218a-4454-a0cc-b2394301dc4e"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Invoice",
+        "options": {}
+      },
+      "id": "91d5e954-5633-475f-b425-2d428a30f4e9",
+      "name": "Extract PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "invoice_number",
+              "description": "Invoice or receipt number. Empty if not present."
+            },
+            {
+              "name": "invoice_date",
+              "description": "Invoice date in YYYY-MM-DD format. Empty if not present."
+            },
+            {
+              "name": "vendor",
+              "description": "Name of the business that issued the invoice"
+            },
+            {
+              "name": "tax",
+              "type": "number",
+              "description": "Total tax amount as a number. Use 0 if not shown."
+            },
+            {
+              "name": "total",
+              "type": "number",
+              "description": "Final total payable including tax, as a number without currency symbols"
+            },
+            {
+              "name": "currency",
+              "description": "Three letter currency code, for example INR or USD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3c64743-6b62-484f-a739-4673b4cef593",
+      "name": "Read Invoice",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1,
+      "position": [
+        2704,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "28d36ec1-19bf-4607-b3af-88c489ab2620",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2704,
+        848
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "1bTC6r7XttRDwdqo",
+          "name": "sam Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1Gaz4FE16ECUy-rqc26-y5ljc3dpGILkk2YAp0r31oP4/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice Number": "={{ $json.output.invoice_number }}",
+            "Invoice Date": "={{ $json.output.invoice_date }}",
+            "Vendor": "={{ $json.output.vendor }}",
+            "Tax": "={{ $json.output.tax }}",
+            "Total": "={{ $json.output.total }}",
+            "Currency": "={{ $json.output.currency }}",
+            "File Name": "={{ $('Upload Invoice').item.binary.Invoice.fileName }}",
+            "File Link ": "={{ $json.webViewLink }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice Number",
+              "displayName": "Invoice Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Invoice Date",
+              "displayName": "Invoice Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vendor",
+              "displayName": "Vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tax",
+              "displayName": "Tax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "File Name",
+              "displayName": "File Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "File Link ",
+              "displayName": "File Link ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "40129928-5c7b-4e07-8115-6edf5d172ffd",
+      "name": "Save Invoice",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3296,
+        528
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jy9iqYkcgXstONtA",
+          "name": "sam Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "Invoice",
+        "name": "={{ $binary.Invoice.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list",
+          "cachedResultName": "/ (Root folder)",
+          "cachedResultUrl": "https://drive.google.com/drive"
+        },
+        "options": {}
+      },
+      "id": "d36483a1-dcf8-42c6-9c03-320e6bc0c2e1",
+      "name": "Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2432,
+        400
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ntrS1aGQ3e1tcbt6",
+          "name": "sam Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "3fa037fb-26b9-4ef8-8efa-6806f80372c4",
+      "name": "Join Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        3056,
+        528
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Upload Invoice": {
+      "main": [
+        [
+          {
+            "node": "Upload to Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Read Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Read Invoice",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Invoice": {
+      "main": [
+        [
+          {
+            "node": "Join Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Upload to Drive": {
+      "main": [
+        [
+          {
+            "node": "Join Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join Results": {
+      "main": [
+        [
+          {
+            "node": "Save Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "367f029b-f661-4c4e-a853-7c1754547bdd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5bbabca76470baf8b7817cd0d34114f0691cbc95ede590b1cb0e9276fb755d1"
+  },
+  "nodeGroups": [],
+  "id": "vrj2gG22ufpMnFc0",
+  "tags": []
+}
